@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Shop Sales Tracker</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Sora', sans-serif; box-sizing: border-box; }
+
+    body, html { height: 100%; margin: 0; padding: 0; }
+
+    .tracker-bg {
+      background: #0f172a;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(52, 211, 153, 0.05) 0%, transparent 50%);
+      min-height: 100%;
+    }
+
+    .glass-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .accent-card {
+      background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.08));
+      border: 1px solid rgba(16,185,129,0.25);
+      border-radius: 16px;
+    }
+
+    .input-field {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: #f1f5f9;
+      padding: 10px 14px;
+      width: 100%;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .input-field::placeholder { color: rgba(255,255,255,0.3); }
+    .input-field:focus {
+      border-color: rgba(16,185,129,0.6);
+      background: rgba(255,255,255,0.09);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      font-size: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.12);
+      color: #f87171;
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex; align-items: center;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.22); }
+
+    .btn-reset {
+      background: rgba(255,255,255,0.06);
+      color: #94a3b8;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-size: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-reset:hover { background: rgba(255,255,255,0.1); }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 8px;
+      animation: fadeSlide 0.25s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-banner {
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: fadeSlide 0.4s ease;
+    }
+    .result-banner.profit  { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); }
+    .result-banner.exact   { background: rgba(251,191,36,0.1);  border: 1px solid rgba(251,191,36,0.3);  }
+    .result-banner.loss    { background: rgba(239,68,68,0.1);   border: 1px solid rgba(239,68,68,0.25);  }
+
+    .stat-box {
+      border-radius: 12px;
+      padding: 14px 16px;
+      flex: 1;
+      text-align: center;
+    }
+
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.07); margin: 4px 0; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="tracker-bg w-full overflow-auto" id="app-root">
+   <div style="max-width:680px; margin:0 auto; padding: 32px 16px 48px;"><!-- Header -->
+    <div class="text-center mb-8">
+     <div style="display:inline-flex;align-items:center;gap:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:50px;padding:6px 18px;margin-bottom:16px;"><i data-lucide="shopping-bag" style="width:16px;height:16px;color:#10b981;"></i> <span id="shop-name-badge" style="color:#10b981;font-size:13px;font-weight:600;">Daily Shop Sales Tracker</span>
+     </div>
+     <h1 id="main-title" style="color:#f1f5f9;font-size:28px;font-weight:700;margin:0 0 6px;">Sales Tracker</h1>
+     <p id="subtitle" style="color:#64748b;font-size:14px;margin:0;">Track your daily shop sales and compare with your target</p>
+    </div><!-- Step 1: Set Expected Amount -->
+    <div class="glass-card p-6 mb-5" id="expected-section">
+     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="background:rgba(16,185,129,0.15);border-radius:8px;padding:7px;"><i data-lucide="target" style="width:18px;height:18px;color:#10b981;"></i>
+      </div>
+      <div>
+       <h2 style="color:#e2e8f0;font-size:15px;font-weight:600;margin:0;">Today's Target</h2>
+       <p style="color:#64748b;font-size:12px;margin:0;">Set your expected earning for today</p>
+      </div>
+     </div>
+     <div style="display:flex;gap:10px;align-items:center;">
+      <div style="position:relative;flex:1;"><span id="currency-prefix" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#10b981;font-weight:600;font-size:14px;">Tk</span> <input class="input-field" id="expected-input" type="number" placeholder="0.00" min="0" style="padding-left:36px;">
+      </div><button class="btn-primary" id="set-expected-btn" onclick="setExpected()"> <i data-lucide="check" style="width:15px;height:15px;"></i> Set Target </button>
+     </div>
+    </div><!-- Step 2: Add Items -->
+    <div class="glass-card p-6 mb-5" id="add-item-section" style="opacity:0.45;pointer-events:none;transition:opacity 0.3s;">
+     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="background:rgba(99,102,241,0.15);border-radius:8px;padding:7px;"><i data-lucide="package" style="width:18px;height:18px;color:#818cf8;"></i>
+      </div>
+      <div>
+       <h2 style="color:#e2e8f0;font-size:15px;font-weight:600;margin:0;">Add Sold Items</h2>
+       <p style="color:#64748b;font-size:12px;margin:0;">Enter each item you sold today</p>
+      </div>
+     </div>
+     <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:16px;">
+      <div><label style="color:#94a3b8;font-size:12px;font-weight:500;display:block;margin-bottom:6px;">Item Name</label> <input class="input-field" id="item-name" type="text" placeholder="e.g. Rice, Soap..." onkeydown="handleItemKey(event)">
+      </div>
+      <div><label style="color:#94a3b8;font-size:12px;font-weight:500;display:block;margin-bottom:6px;">Selling Price</label>
+       <div style="position:relative;"><span id="currency-prefix2" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#10b981;font-weight:600;font-size:14px;">Tk</span> <input class="input-field" id="item-price" type="number" placeholder="0.00" min="0" style="padding-left:36px;" onkeydown="handleItemKey(event)">
+       </div>
+      </div><button class="btn-primary" onclick="addItem()" style="padding:10px 14px;"> <i data-lucide="plus" style="width:15px;height:15px;"></i> Add </button>
+     </div><!-- Items List -->
+     <div id="items-list"></div><!-- Empty state -->
+     <div id="empty-state" style="text-align:center;padding:20px 0;display:block;"><i data-lucide="inbox" style="width:32px;height:32px;color:#334155;margin:0 auto 8px;display:block;"></i>
+      <p style="color:#475569;font-size:13px;margin:0;">No items added yet</p>
+     </div>
+    </div><!-- Stats Row -->
+    <div style="display:flex;gap:12px;margin-bottom:5px;" id="stats-row">
+     <div class="stat-box glass-card">
+      <p style="color:#64748b;font-size:11px;font-weight:500;margin:0 0 4px;text-transform:uppercase;letter-spacing:0.05em;">Target</p>
+      <p id="stat-expected" style="color:#e2e8f0;font-size:20px;font-weight:700;margin:0;">— <span class="currency-sym">Tk</span></p>
+     </div>
+     <div class="stat-box glass-card">
+      <p style="color:#64748b;font-size:11px;font-weight:500;margin:0 0 4px;text-transform:uppercase;letter-spacing:0.05em;">Total Sales</p>
+      <p id="stat-total" style="color:#10b981;font-size:20px;font-weight:700;margin:0;">0 <span class="currency-sym">Tk</span></p>
+     </div>
+     <div class="stat-box glass-card">
+      <p style="color:#64748b;font-size:11px;font-weight:500;margin:0 0 4px;text-transform:uppercase;letter-spacing:0.05em;">Items Sold</p>
+      <p id="stat-items" style="color:#818cf8;font-size:20px;font-weight:700;margin:0;">0</p>
+     </div>
+    </div><!-- Result Banner -->
+    <div id="result-banner" style="display:none;margin-bottom:5px;"></div><!-- Action Buttons -->
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;" id="actions-row"><button class="btn-reset" onclick="resetAll()"> <i data-lucide="refresh-ccw" style="width:15px;height:15px;"></i> Reset Day </button> <button class="btn-primary" id="finish-btn" onclick="finishDay()" style="display:none;"> <i data-lucide="bar-chart-2" style="width:15px;height:15px;"></i> End of Day Report </button>
+    </div>
+   </div>
+  </div>
+  <script>
+  // ---- State ----
+  let expectedAmount = 0;
+  let items = [];
+  let currency = 'Tk';
+  let shopName = 'Daily Shop Sales Tracker';
+
+  // ---- SDK Init ----
+  const defaultConfig = {
+    shop_name: 'Daily Shop Sales Tracker',
+    currency_symbol: 'Tk'
+  };
+
+  window.elementSdk && window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => {
+      shopName = config.shop_name || defaultConfig.shop_name;
+      currency = config.currency_symbol || defaultConfig.currency_symbol;
+      applyConfig();
+    },
+    mapToCapabilities: (config) => ({
+      recolorables: [],
+      borderables: [],
+      fontEditable: undefined,
+      fontSizeable: undefined
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['shop_name', config.shop_name || defaultConfig.shop_name],
+      ['currency_symbol', config.currency_symbol || defaultConfig.currency_symbol]
+    ])
+  });
+
+  function applyConfig() {
+    document.getElementById('shop-name-badge').textContent = shopName;
+    document.getElementById('main-title').textContent = shopName;
+    document.querySelectorAll('.currency-sym').forEach(el => el.textContent = currency);
+    document.getElementById('currency-prefix').textContent = currency;
+    document.getElementById('currency-prefix2').textContent = currency;
+    renderItems();
+    updateStats();
+  }
+
+  // ---- Logic ----
+  function setExpected() {
+    const val = parseFloat(document.getElementById('expected-input').value);
+    if (isNaN(val) || val < 0) {
+      shakeInput('expected-input');
+      return;
+    }
+    expectedAmount = val;
+    document.getElementById('add-item-section').style.opacity = '1';
+    document.getElementById('add-item-section').style.pointerEvents = 'auto';
+    document.getElementById('finish-btn').style.display = 'flex';
+    document.getElementById('set-expected-btn').innerHTML = `<i data-lucide="check" style="width:15px;height:15px;"></i> Updated`;
+    updateStats();
+    lucide.createIcons();
+    document.getElementById('item-name').focus();
+  }
+
+  function handleItemKey(e) {
+    if (e.key === 'Enter') addItem();
+  }
+
+  function addItem() {
+    const nameEl = document.getElementById('item-name');
+    const priceEl = document.getElementById('item-price');
+    const name = nameEl.value.trim();
+    const price = parseFloat(priceEl.value);
+
+    if (!name) { shakeInput('item-name'); return; }
+    if (isNaN(price) || price < 0) { shakeInput('item-price'); return; }
+
+    const id = Date.now();
+    items.push({ id, name, price });
+
+    nameEl.value = '';
+    priceEl.value = '';
+    nameEl.focus();
+
+    renderItems();
+    updateStats();
+    hideResult();
+  }
+
+  function removeItem(id) {
+    items = items.filter(i => i.id !== id);
+    renderItems();
+    updateStats();
+    hideResult();
+  }
+
+  function renderItems() {
+    const list = document.getElementById('items-list');
+    const empty = document.getElementById('empty-state');
+
+    // Selective update: track by id
+    const existingMap = new Map([...list.querySelectorAll('[data-item-id]')].map(el => [parseInt(el.dataset.itemId), el]));
+    const currentIds = new Set(items.map(i => i.id));
+
+    // Remove deleted
+    existingMap.forEach((el, id) => { if (!currentIds.has(id)) el.remove(); });
+
+    items.forEach((item, index) => {
+      if (existingMap.has(item.id)) {
+        // Update existing
+        const el = existingMap.get(item.id);
+        el.querySelector('.item-name').textContent = item.name;
+        el.querySelector('.item-price').textContent = `${item.price.toFixed(2)} ${currency}`;
+        el.querySelector('.item-num').textContent = `#${index + 1}`;
+      } else {
+        // Create new row
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.dataset.itemId = item.id;
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="item-num" style="color:#475569;font-size:11px;font-weight:600;min-width:24px;">#${index+1}</span>
+            <span class="item-name" style="color:#e2e8f0;font-size:14px;font-weight:500;">${escHtml(item.name)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="item-price" style="color:#10b981;font-weight:600;font-size:14px;">${item.price.toFixed(2)} ${currency}</span>
+            <button class="btn-danger" onclick="removeItem(${item.id})" title="Remove item">
+              <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+            </button>
+          </div>
+        `;
+        list.appendChild(row);
+        lucide.createIcons();
+      }
+    });
+
+    empty.style.display = items.length === 0 ? 'block' : 'none';
+  }
+
+  function updateStats() {
+    const total = items.reduce((s, i) => s + i.price, 0);
+    document.getElementById('stat-expected').innerHTML = expectedAmount > 0
+      ? `${expectedAmount.toFixed(2)} <span class="currency-sym">${currency}</span>`
+      : `— <span class="currency-sym">${currency}</span>`;
+    document.getElementById('stat-total').innerHTML = `${total.toFixed(2)} <span class="currency-sym">${currency}</span>`;
+    document.getElementById('stat-items').textContent = items.length;
+  }
+
+  function finishDay() {
+    const total = items.reduce((s, i) => s + i.price, 0);
+    const banner = document.getElementById('result-banner');
+    let cls, icon, msg, sub;
+
+    if (total > expectedAmount) {
+      cls = 'profit'; icon = 'trending-up';
+      const extra = (total - expectedAmount).toFixed(2);
+      msg = 'Alhamdulillah! You exceeded your target!';
+      sub = `You earned <strong>${extra} ${currency}</strong> more than expected.`;
+    } else if (total === expectedAmount) {
+      cls = 'exact'; icon = 'check-circle';
+      msg = 'Good! You hit your target exactly!';
+      sub = `You earned exactly <strong>${total.toFixed(2)} ${currency}</strong> today.`;
+    } else {
+      cls = 'loss'; icon = 'trending-down';
+      const diff = (expectedAmount - total).toFixed(2);
+      msg = 'You earned less than your target today.';
+      sub = `You were <strong>${diff} ${currency}</strong> short. Try better tomorrow!`;
+    }
+
+    banner.style.display = 'flex';
+    banner.className = `result-banner ${cls}`;
+    const iconColor = cls === 'profit' ? '#10b981' : cls === 'exact' ? '#fbbf24' : '#f87171';
+    banner.innerHTML = `
+      <div style="background:${iconColor}22;border-radius:10px;padding:10px;flex-shrink:0;">
+        <i data-lucide="${icon}" style="width:22px;height:22px;color:${iconColor};display:block;"></i>
+      </div>
+      <div>
+        <p style="color:#f1f5f9;font-size:15px;font-weight:600;margin:0 0 4px;">${msg}</p>
+        <p style="color:#94a3b8;font-size:13px;margin:0;">${sub}</p>
+      </div>
+    `;
+    lucide.createIcons();
+    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function hideResult() {
+    document.getElementById('result-banner').style.display = 'none';
+  }
+
+  function resetAll() {
+    items = [];
+    expectedAmount = 0;
+    document.getElementById('expected-input').value = '';
+    document.getElementById('item-name').value = '';
+    document.getElementById('item-price').value = '';
+    document.getElementById('add-item-section').style.opacity = '0.45';
+    document.getElementById('add-item-section').style.pointerEvents = 'none';
+    document.getElementById('finish-btn').style.display = 'none';
+    document.getElementById('set-expected-btn').innerHTML = `<i data-lucide="check" style="width:15px;height:15px;"></i> Set Target`;
+    hideResult();
+    renderItems();
+    updateStats();
+    lucide.createIcons();
+  }
+
+  function shakeInput(id) {
+    const el = document.getElementById(id);
+    el.style.borderColor = '#f87171';
+    el.style.animation = 'none';
+    setTimeout(() => {
+      el.style.borderColor = '';
+    }, 1200);
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Init icons
+  document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    applyConfig();
+  });
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e590aad937c8620',t:'MTc3NTA2MTY5MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
